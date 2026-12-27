@@ -1,0 +1,4 @@
+# Python library required for real input, recording and global hotkeys.
+# Prefer your distro's matching system Python package (see REQUIREMENTS.md).
+# Tkinter and Vision's native system libraries are not supplied by pip.
+evdev

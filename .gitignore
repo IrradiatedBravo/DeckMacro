@@ -10,10 +10,10 @@ venv/
 .studio-backups/
 archive/
 backups/
-plugins/vision/references/
+app/plugins/vision/references/
 *.png
 *.webp
 *.jpg
 *.jpeg
 *.json
-!examples/*.json
+!app/examples/*.json

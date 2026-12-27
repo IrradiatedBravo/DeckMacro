@@ -16,16 +16,19 @@ Built for Steam Deck by **Bravo** (IrradiatedBravo), with AI-assisted developmen
 
 Studio has a Deep Aero theme, named API folders (including The Basics.), Bravo's Dummy Dum Dum explanations, and an animated quote ticker featuring questionable amounts of Bravo lore.
 
+Both applications and their shared engine are in [app/](app/). Keep that folder together so its relative imports and plugins work.
+
 ## Quick start
 
 1. Enter **Desktop Mode** on the Steam Deck. Download the repository ZIP or clone the complete source tree into a stable folder (`git clone https://github.com/IrradiatedBravo/DeckMacro.git`). If you are testing a new release, use a separate folder rather than overwriting your working copy.
-2. Open a terminal in that folder and check what is installed:
+2. Open a terminal in the repository folder, then enter the `app/` directory and check what is installed:
 
    ```bash
+   cd app
    python3 check_dependencies.py
    ```
 
-   If anything required is missing, read [REQUIREMENTS.md](REQUIREMENTS.md). Studio Preview can run without live input or Vision dependencies.
+   If anything required is missing, read [REQUIREMENTS.md](app/REQUIREMENTS.md). Studio Preview can run without live input or Vision dependencies.
 3. Install both per-user shortcuts (no sudo):
 
    ```bash
@@ -52,13 +55,13 @@ Studio has a Deep Aero theme, named API folders (including The Basics.), Bravo's
 - Optional Vision: D-Bus Python bindings, PyGObject, GStreamer 1.0 with PipeWire support and a functioning screen-sharing portal.
 - Optional absolute positioning: KDE KScreen and D-Bus/KWin support, or native X11 with libX11.
 
-[Full dependency list, distro package names and troubleshooting](REQUIREMENTS.md). The installer does not install packages, disable SteamOS read-only mode or alter device permissions.
+[Full dependency list, distro package names and troubleshooting](app/REQUIREMENTS.md). The installer does not install packages, disable SteamOS read-only mode or alter device permissions.
 
 ## First run
 
 **DeckMacro:** select the compatible physical input devices in Settings. Add a simple key action or wait, then run with a blank text editor focused. F9 defaults to Run; F10 to Record; F12 to Stop. Verify the physical stop and emergency shortcut before using recording or playback.
 
-**DeckMacro Studio:** open `examples/hello.py`, select Preview and click Run. The output shows simulated action calls. Then, only if Live passes your device checks, test in a blank text editor. Example:
+**DeckMacro Studio:** open `app/examples/hello.py`, select Preview and click Run. The output shows simulated action calls. Then, only if Live passes your device checks, test in a blank text editor. Example:
 
 ```python
 def main(dm):
@@ -80,19 +83,22 @@ The release contains source, trusted sample scripts and the built-in Vision plug
 
 ## Documentation
 
-- [Quick start / fresh installation](START_HERE.md)
-- [Visual DeckMacro guide](DECKMACRO_GUIDE.md)
-- [Studio guide](STUDIO_GUIDE.md)
-- [API folders](API_FOLDERS_GUIDE.md), [expanded commands](COMMANDS_GUIDE.md), [input and events](PHASE1_GUIDE.md)
-- [Vision plugin](plugins/vision/README.md)
-- [Developer guide](DEVELOPER.md) and [development history](DEVELOPMENT_HISTORY.md)
-- [Release validation checklist](RELEASE_CHECKLIST.md)
+- [Quick start / fresh installation](app/START_HERE.md)
+- [Visual DeckMacro guide](app/DECKMACRO_GUIDE.md)
+- [Studio guide](app/STUDIO_GUIDE.md)
+- [API folders](app/API_FOLDERS_GUIDE.md), [expanded commands](app/COMMANDS_GUIDE.md), [input and events](app/PHASE1_GUIDE.md)
+- [Vision plugin](app/plugins/vision/README.md)
+- [Developer guide](app/DEVELOPER.md) and [development history](app/DEVELOPMENT_HISTORY.md)
+- [Release validation checklist](app/RELEASE_CHECKLIST.md)
 
 Configuration lives under `~/.config/deckmacro/` (or `$XDG_CONFIG_HOME/deckmacro`) and named modules under `~/.local/share/deckmacro/macros/` (or `$XDG_DATA_HOME/deckmacro/macros`). The shortcut installer does not touch these. Keep backups of your own macro files and their referenced images.
 
 ## Development and feedback
 
+From the repository root:
+
 ```bash
+cd app
 python3 -m unittest discover -s tests -v
 ```
 

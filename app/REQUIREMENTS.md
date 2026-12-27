@@ -4,7 +4,7 @@ DeckMacro is a native Linux Desktop Mode project. It is not a Windows app, a Fla
 
 ## Check before installing anything
 
-From the extracted DeckMacro folder, using the same Python you intend to launch Studio with:
+From the repository’s `app/` folder (or the folder containing `launch.py` for a standalone release), using the same Python you intend to launch Studio with:
 
 ```bash
 python3 check_dependencies.py

@@ -2,7 +2,7 @@
 
 ## Fresh installation
 
-Extract the whole release archive into a stable directory (for example `~/DeckMacro-Beta/DeckMacro`), or clone the public source repository once it is available. Close other DeckMacro installations and running scripts. Open Konsole in the extracted DeckMacro folder.
+Extract the whole release archive into a stable directory (for example `~/DeckMacro-Beta/DeckMacro`), or clone the public source repository once it is available. Close other DeckMacro installations and running scripts. Open Konsole in the repository’s `app/` folder (or the folder containing `launch.py` for a standalone release).
 
 ```bash
 python3 check_dependencies.py

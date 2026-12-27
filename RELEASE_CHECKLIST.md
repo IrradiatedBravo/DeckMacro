@@ -13,7 +13,7 @@
 
 1. From an ordinary user account in KDE Desktop Mode, check dependencies, install shortcuts and start both applications independently.
 2. In visual DeckMacro, select keyboard/mouse, check F12 readiness, test simple key/mouse playback, Stop, emergency stop, recording and linked modules. Use a blank text editor, not an important app.
-3. In Studio, run a Preview example, check syntax, debug a breakpoint, verify API folders and quote ticker. Switch to Live only after the input and safety checks pass; test F12 and emergency stop.
+3. In Studio, run a Preview example, check syntax, debug a breakpoint, verify API folders and quote ticker. Test Ctrl+Shift+F11 while idle with and without Studio focused. Verify its footer reports global/focused-only readiness; verify an unsaved edit can cancel the close. Test with a harmless Preview run and confirm the runner stops before the window closes. Switch to Live only after the input and safety checks pass; test F12 and emergency exit while a harmless script is running.
 4. Test relative movement, instant absolute movement and smooth absolute movement (where supported), including display scaling and multi-monitor placement.
 5. Check that authorized Vision capture works; deny/cancel once to verify correct handling. Verify screenshot coordinate conversion and pixel/image detection; avoid sensitive screens.
 6. Test repeated runs, cancel during countdown or Vision, reconnect a physical device, and verify that virtual keys/buttons release on normal stop and exceptions.

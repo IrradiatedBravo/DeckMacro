@@ -14,3 +14,9 @@ Studio added a searchable 61-method API inspector, Preview/Live execution, an in
 - Excluded private material, game-specific scripts, old development bundles, generated caches and local configuration.
 
 The earlier preview version labels were private development iterations. The public beta has a new explicit version and remains subject to hardware testing. See [RELEASE_CHECKLIST.md](RELEASE_CHECKLIST.md).
+
+## 0.1.0-beta.2 — Studio emergency exit
+
+- Added the passive physical emergency listener to the Studio frontend, including idle and Preview.
+- Added the focused Ctrl+Shift+F11 fallback and footer readiness indicator.
+- Emergency exit stops the owned script process first, then closes Studio, protecting unsaved edits.

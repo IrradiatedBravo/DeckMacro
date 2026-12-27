@@ -2,7 +2,7 @@
 
 **Linux desktop automation, from simple recorded macros to full Python scripts.**
 
-Built for Steam Deck by **Bravo** (IrradiatedBravo), with AI-assisted development. Two separate applications, one shared automation engine. This is the first public beta (`0.1.0-beta.1`), not a universal Linux compatibility guarantee.
+Built for Steam Deck by **Bravo** (IrradiatedBravo), with AI-assisted development. Two separate applications, one shared automation engine. This is the public beta (`0.1.0-beta.2`), not a universal Linux compatibility guarantee.
 
 ## Choose your application
 
@@ -70,7 +70,7 @@ The API inspector contains actual signatures, examples and straightforward expla
 
 ## Safety and compatibility
 
-- F12 stops live automation; **Ctrl+Shift+F11** is the fixed emergency shortcut. Only one live playback session can own the virtual devices at a time. To avoid competing global hotkeys, close the other frontend when testing Live.
+- F12 stops live automation; **Ctrl+Shift+F11** is the fixed emergency exit shortcut. Studio now responds while idle, in Preview or in Live; its footer indicates whether the physical global chord is available or only the focused-window fallback works. Studio stops its runner before closing, and protects unsaved scripts. Only one live playback session can own the virtual devices at a time. To avoid competing global hotkeys, close the other frontend when testing Live.
 - The app requires sensitive desktop input permissions. Use a normal desktop account, trusted scripts/plugins and only approved automation targets. Never record passwords or capture private screens. Do not run the app as root.
 - Preview simulates DeckMacro's own API calls; it is not a Python sandbox. Scripts and loaded plugins run with your account privileges. Arbitrary Python or independently spawned processes may not respond to Stop; Studio can terminate its own runner after a grace period. The code cannot guarantee cancellation of arbitrary user code.
 - Intended for lawful, authorised automation. Users should check third-party service rules. Software is provided as-is; review and test it before use. This notice is not a guarantee of legal protection.

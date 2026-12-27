@@ -70,11 +70,21 @@ def main(dm):
 ```
 
 Select a mode and click Run. Use Stop to cancel it. During Live, the configured
-physical Stop (F12 backup) and Ctrl+Shift+F11 emergency stop still work. In
-Preview use the Studio Stop button or F12 while the Studio has focus.
-Cooperative API calls stop promptly; arbitrary Python may not. Studio's Stop
-can terminate its own process after four seconds if it does not respond.
-Independent processes created by the script are not automatically controlled.
+physical Stop (F12 backup) requests cancellation. In Preview, use the Studio
+Stop button or F12 while Studio has focus.
+
+**Ctrl+Shift+F11** is Studio's emergency exit in both modes and while idle.
+Studio has an independent passive physical listener whenever a compatible
+keyboard is accessible; the footer reads **Emergency: global** in that case.
+If physical input is unavailable, the footer reads **Emergency: focused only**
+and the shortcut works while the main Studio window has focus. The Run menu
+also provides an emergency-exit command. Emergency exit requests that the
+running script stop first, then closes Studio after the runner exits. If a
+script is unresponsive, it escalates against the owned runner after four
+seconds. Unsaved scripts prompt for save/discard/cancel only after stopping;
+cancelling keeps Studio open with the runner stopped. Independent processes
+created by scripts are not automatically controlled. No root privileges or
+new device permissions are granted by the listener.
 
 ## Debug a script
 

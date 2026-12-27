@@ -709,6 +709,43 @@ class Editor:
                 except tk.TclError:pass
         self.frame.destroy()
 
+class StudioEmergencyMonitor:
+    """Optional, passive global emergency chord even when Studio has no runner.
+
+    The existing evdev listener filters virtual devices. This adapter ignores
+    ordinary Run/Record/Stop/activity events and only posts emergency requests.
+    No worker thread makes Tk calls. Preview works without evdev or permissions.
+    """
+    def __init__(self):
+        from deckmacro_hotkeys import Listener, DEFAULTS
+        self.shutdown=threading.Event();self.emergency=threading.Event()
+        self.available=threading.Event();self.requests=queue.Queue(maxsize=1)
+        self.device_revision=0;self.hotkey_settings=DEFAULTS.copy()
+        self.messages=self  # discard Listener's non-emergency activity messages
+        class EmergencyOnlyListener(Listener):
+            def publish(listener,keyboard,mouse,codes):
+                listener.keyboard,listener.mouse,listener.available_codes=keyboard,mouse,codes
+                if keyboard:listener.app.available.set()
+                else:listener.app.available.clear()
+            def dispatch(listener,command):
+                if command=='emergency':
+                    try:listener.app.requests.put_nowait(True)
+                    except queue.Full:pass
+        self.listener=EmergencyOnlyListener(self)
+        self.thread=threading.Thread(target=self.listener.watch,name='Studio emergency shortcut',daemon=True)
+    def put(self,message):
+        pass
+    def start(self):
+        self.thread.start()
+    def consume(self):
+        try:self.requests.get_nowait();return True
+        except queue.Empty:return False
+    def close(self):
+        self.shutdown.set()
+        if self.thread.is_alive():self.thread.join(timeout=.35)
+        self.available.clear()
+
+
 class Studio:
     def __init__(self,root):
         self.root=root;theme(root)
@@ -718,9 +755,12 @@ class Studio:
         self.api_saved_open=set();self.api_saved_selection=None
         self.native_ids=sorted(NATIVE_HELP);self.native_visible=[];self.native_specs={}
         self.process=None;self.channel=None;self.messages=queue.Queue(maxsize=500);self.paused=False;self.closing=False
+        self.stop_pending_proc=None;self.emergency_pending=False;self.close_prompt_active=False;self.destroyed=False
+        self.emergency_monitor=None
         self.completion=None;self.completion_entries=[];self.completion_editor=None;self.completion_list=None
         self.last_debug_path=None;self.debug_run=False
         self.status=tk.StringVar(value='Ready');self.position=tk.StringVar(value='Ln 1, Col 1')
+        self.emergency_status=tk.StringVar(value='Emergency: focused only')
         self.mode=tk.StringVar(value='Preview')
         self.build_menu()
         head=AeroBar(root);head.pack(fill='x')
@@ -836,13 +876,20 @@ class Studio:
         foot=ttk.Frame(root,style='Chrome.TFrame',padding=(10,5));foot.pack(fill='x')
         ttk.Label(foot,textvariable=self.status,style='Chrome.TLabel').pack(side='left')
         ttk.Label(foot,textvariable=self.position,style='Chrome.TLabel').pack(side='right')
+        ttk.Label(foot,textvariable=self.emergency_status,style='Chrome.TLabel').pack(side='right',padx=12)
         root.protocol('WM_DELETE_WINDOW',self.close)
         for key,fn in [('<Control-n>',self.new),('<Control-o>',self.open),('<Control-s>',self.save),
                        ('<Control-w>',self.close_tab),('<F5>',self.run),('<F6>',lambda:self.run(True)),
-                       ('<F10>',lambda:self.debug_command('step')),('<F11>',self.toggle_breakpoint),('<F12>',self.stop)]:
+                       ('<F10>',lambda:self.debug_command('step')),('<F11>',self.toggle_breakpoint),('<F12>',self.stop),
+                       ('<Control-Shift-F11>',self.emergency_exit)]:
             root.bind(key,lambda event,fn=fn:(fn(),'break')[1])
         self.update_api();self.update_native();self.refresh_modules();self.new()
         self._panel_reset_job=self.root.after(120,self.reset_panel_sizes)
+        try:
+            monitor=StudioEmergencyMonitor();monitor.start();self.emergency_monitor=monitor
+        except Exception:
+            # No evdev/access in Preview is supported; focused fallback still works.
+            self.emergency_monitor=None
         root.after(70,self.poll)
 
     def build_menu(self):
@@ -850,7 +897,7 @@ class Studio:
         for title,items in [('File',[('New script',self.new),('Open file…',self.open),('Open project…',self.open_project),('Save',self.save),('Save as…',lambda:self.save(as_new=True)),('Close tab',self.close_tab)]),
                             ('Edit',[('Find…',self.find),('Go to line…',self.go_to_line),('Toggle breakpoint',self.toggle_breakpoint)]),
                             ('View',[('Toggle project files',lambda:self.toggle_panel('project')),('Toggle inspector',lambda:self.toggle_panel('inspector')),('Toggle output',lambda:self.toggle_panel('output')),('Reset panel sizes',self.reset_panel_sizes)]),
-                            ('Run',[('Run',self.run),('Debug',lambda:self.run(True)),('Stop',self.stop),('Check syntax',self.check)]),
+                            ('Run',[('Run',self.run),('Debug',lambda:self.run(True)),('Stop',self.stop),('Emergency exit (Ctrl+Shift+F11)',self.emergency_exit),('Check syntax',self.check)]),
                             ('Tools',[('Pick screen pixel…',self.pick_pixel),('Capture PNG reference…',self.pick_image),('Key name tester…',self.key_tester)])]:
             sub=tk.Menu(menu,tearoff=False)
             for label,cmd in items:sub.add_command(label=label,command=cmd)
@@ -1200,7 +1247,7 @@ class Studio:
             if editor:editor.jump(int(m.group(2)),'error_line')
 
     def run(self,debug=False):
-        if self.process is not None or not self.check():return
+        if self.destroyed or self.closing or self.emergency_pending or self.process is not None or not self.check():return
         editor=self.current()
         if editor.path is None or editor.dirty():
             if not self.save(editor):return
@@ -1208,7 +1255,7 @@ class Studio:
             if other is not editor and other.path and other.dirty():
                 if not messagebox.askyesno('Save dependency',f'Save modified {other.path.name} before running?',parent=self.root) or not self.save(other):return
         mode=self.mode.get().lower()
-        warning=('Live executes keyboard and mouse actions; use a harmless target window. Physical F12 requests Stop.'
+        warning=('Live executes keyboard and mouse actions; use a harmless target window. Physical F12 requests Stop; Ctrl+Shift+F11 requests emergency exit.'
                  if mode=='live' else 'Preview simulates the DeckMacro API. Other Python code still executes normally, including file or network access.')
         if not messagebox.askyesno('Run trusted Python',warning+'\n\nOnly run scripts you trust.',parent=self.root):return
         runner=Path(__file__).resolve().with_name('deckmacro_studio_runner.py')
@@ -1227,7 +1274,7 @@ class Studio:
             messagebox.showerror('Run error',str(exc),parent=self.root);return
         if child:child.close()
         if not self.panel_visible['output']:self.toggle_panel('output')
-        self.process=proc;self.channel=Channel(parent) if parent else None;self.debug_run=debug;self.run_mode=mode
+        self.process=proc;self.stop_pending_proc=None;self.channel=Channel(parent) if parent else None;self.debug_run=debug;self.run_mode=mode
         self.mode_widget.configure(state='disabled')
         self.output('',clear=True);self.status.set(('Debugging' if debug else 'Running')+' · '+mode.capitalize())
         self.run_button.configure(state='disabled');self.debug_button.configure(state='disabled');self.stop_button.configure(state='normal')
@@ -1294,10 +1341,11 @@ class Studio:
         except (OSError,ValueError):self.status.set('Debugger disconnected')
     def stop(self):
         proc=self.process
-        if proc is None or proc.poll() is not None:return
+        if proc is None or proc.poll() is not None or self.stop_pending_proc is proc:return
+        self.stop_pending_proc=proc
         if self.channel and self.paused:
             try:self.channel.send({'command':'stop'})
-            except OSError:pass
+            except (OSError,ValueError):pass
         self.stop_button.configure(state='disabled');self.status.set('Stopping…')
         try:proc.terminate()
         except ProcessLookupError:return
@@ -1307,26 +1355,65 @@ class Studio:
                 try:proc.kill()
                 except ProcessLookupError:pass
         self.root.after(4000,escalate)
+
+    def emergency_exit(self):
+        """Stop first, then close Studio; never discard dirty scripts silently."""
+        if self.destroyed or self.emergency_pending:return False
+        self.emergency_pending=True
+        self.status.set('Emergency exit requested…')
+        if self.process is not None:
+            self.output('Emergency exit requested. Stopping script before closing Studio.\n')
+            self.stop()
+            return False
+        return self.finish_close()
+
+    def finish_close(self):
+        if self.destroyed:return True
+        if self.close_prompt_active:return False
+        self.close_prompt_active=True
+        try:
+            for e in list(self.editors.values()):
+                if not self.confirm(e):
+                    self.closing=False;self.emergency_pending=False
+                    self.status.set('Close cancelled · Studio remains open')
+                    return False
+        finally:self.close_prompt_active=False
+        if self.process is not None:
+            self.closing=True;self.stop();return False
+        self.destroy();return True
+
+    def destroy(self):
+        if self.destroyed:return
+        self.destroyed=True
+        if self.emergency_monitor is not None:self.emergency_monitor.close()
+        self.root.destroy()
+
     def poll(self):
+        if self.destroyed:return
+        monitor=self.emergency_monitor
+        if monitor is not None:
+            label='Emergency: global' if monitor.available.is_set() else 'Emergency: focused only'
+            if self.emergency_status.get()!=label:self.emergency_status.set(label)
+            if monitor.consume() and self.emergency_exit():return
         for _ in range(200):
             try:proc,kind,data=self.messages.get_nowait()
             except queue.Empty:break
             if proc is not self.process:continue
             if kind=='output':self.output(data)
-            elif kind=='debug':self.paused_at(data)
+            elif kind=='debug':
+                if not self.emergency_pending:self.paused_at(data)
             elif kind=='done':
                 if self.channel:self.channel.close()
-                self.channel=None;self.process=None;self.clear_debug();self.mode_widget.configure(state='readonly')
+                self.channel=None;self.process=None;self.stop_pending_proc=None;self.clear_debug();self.mode_widget.configure(state='readonly')
                 if self.side_tabs.select()==str(self.vars_tab):self.side_tabs.select(0)
                 self.run_button.configure(state='normal');self.debug_button.configure(state='normal');self.stop_button.configure(state='disabled')
                 self.status.set('Completed' if data==0 else f'Exited ({data})')
-                if self.closing:self.root.destroy();return
-        self.root.after(70,self.poll)
+                if self.closing:self.destroy();return
+                if self.emergency_pending and self.finish_close():return
+        if not self.destroyed:self.root.after(70,self.poll)
+
     def close(self):
-        for e in list(self.editors.values()):
-            if not self.confirm(e):return
-        if self.process is not None:self.closing=True;self.stop()
-        else:self.root.destroy()
+        return self.finish_close()
 
     def tools_ready(self):
         if self.process is not None:

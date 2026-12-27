@@ -4,6 +4,8 @@
 
 Built for Steam Deck by **Bravo** (IrradiatedBravo), with AI-assisted development. Two separate applications, one shared automation engine. This is the public beta (`0.1.0-beta.2`), not a universal Linux compatibility guarantee.
 
+**Community:** [Join the DeckMacro Discord](https://discord.gg/nFuz5dxqaX) to report bugs, share macros and scripts, and get help.
+
 ## Choose your application
 
 | DeckMacro | DeckMacro Studio |

@@ -2,7 +2,7 @@
 
 **Linux desktop automation, from simple recorded macros to full Python scripts.**
 
-Built for Steam Deck by **Bravo** (IrradiatedBravo), with AI-assisted development. Two separate applications, one shared automation engine. This is the public beta (`0.1.0-beta.2`), not a universal Linux compatibility guarantee.
+Built for Steam Deck by **Bravo** (IrradiatedBravo), with AI-assisted development. Two separate applications, one shared automation engine. This is the public beta (`0.1.0-beta.3`), not a universal Linux compatibility guarantee.
 
 **Community:** [Join the DeckMacro Discord](https://discord.gg/nFuz5dxqaX) to report bugs, share macros and scripts, and get help.
 
@@ -11,12 +11,12 @@ Built for Steam Deck by **Bravo** (IrradiatedBravo), with AI-assisted developmen
 | DeckMacro | DeckMacro Studio |
 | --- | --- |
 | Visual macro builder, recorder and playback | Full Python scripting environment |
-| Keyboard, mouse, waits, loops and linked modules | 61 public automation methods, hotkeys, timers and physical input |
+| Keyboard, mouse, waits, loops and linked modules | 66 public automation methods, hotkeys, timers and physical input |
 | Vision waits, signals, IF/ELSE logic and plugin actions | Preview/Live modes, debugger, autocomplete and API inspector |
 | JSON macro saves | Python scripts and reusable JSON modules |
 | `python3 launch.py deckmacro` | `python3 launch.py studio` |
 
-Studio has a Deep Aero theme, named API folders (including The Basics.), Bravo's Dummy Dum Dum explanations, and an animated quote ticker featuring questionable amounts of Bravo lore.
+Studio has a Deep Aero theme, named API folders (including The Basics.), category overviews, Bravo's Dummy Dum Dum explanations, and an animated quote ticker featuring questionable amounts of Bravo lore.
 
 Both applications and their shared engine are in [app/](app/). Keep that folder together so its relative imports and plugins work.
 
@@ -73,6 +73,9 @@ def main(dm):
 
 The API inspector contains actual signatures, examples and straightforward explanations of each command. Use the key layout matching yours and turn Caps Lock off for text typing.
 
+## Experimental OCR in Studio
+Read text, locate text, read numeric values and calibrate local font profiles using the built-in pure-Python neural classifier. A slower opt-in adaptive mode searches alternative glyph boundaries for tiny UI labels. No additional runtime dependencies beyond the existing Vision stack are required. Recognition is experimental: crop tightly and validate detected text before acting. See [the OCR guide](app/OCR_GUIDE.md) and the passive `ocr_smoke.py` example.
+
 ## Safety and compatibility
 
 - F12 stops live automation; **Ctrl+Shift+F11** is the fixed emergency exit shortcut. Studio now responds while idle, in Preview or in Live; its footer indicates whether the physical global chord is available or only the focused-window fallback works. Studio stops its runner before closing, and protects unsaved scripts. Only one live playback session can own the virtual devices at a time. To avoid competing global hotkeys, close the other frontend when testing Live.
@@ -89,6 +92,7 @@ The release contains source, trusted sample scripts and the built-in Vision plug
 - [Visual DeckMacro guide](app/DECKMACRO_GUIDE.md)
 - [Studio guide](app/STUDIO_GUIDE.md)
 - [API folders](app/API_FOLDERS_GUIDE.md), [expanded commands](app/COMMANDS_GUIDE.md), [input and events](app/PHASE1_GUIDE.md)
+- [Experimental OCR guide](app/OCR_GUIDE.md)
 - [Vision plugin](app/plugins/vision/README.md)
 - [Developer guide](app/DEVELOPER.md) and [development history](app/DEVELOPMENT_HISTORY.md)
 - [Release validation checklist](app/RELEASE_CHECKLIST.md)

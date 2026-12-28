@@ -28,6 +28,11 @@ ENTRIES = (
     Entry('pixel','Vision','pixel(x, y)','Return an RGB tuple at a screenshot coordinate. Shares an explicitly authorised monitor.','print(dm.pixel(100, 100))'),
     Entry('pixel_matches','Vision','pixel_matches(x, y, colour, tolerance=0)','Check an RGB hex colour at a screenshot pixel. Tolerance is 0–255 per channel.','dm.pixel_matches(100, 100, "#FF0000")'),
     Entry('wait_for_pixel','Vision','wait_for_pixel(x, y, colour, timeout=30, interval=.2, tolerance=0)','Wait interruptibly for a pixel. Returns True on match or False on timeout.','dm.wait_for_pixel(100, 100, "#FF0000", timeout=10)'),
+    Entry('ocr','Vision','ocr(region, *, profile=None, threshold=None, polarity="light", alphabet=None, min_confidence=.65, detailed=False, adaptive=False)','Read Latin text (adaptive=True for tiny UI labels) in a capture-pixel region (x,y,w,h). Returns text or None if uncertain. detailed=True returns text, confidence, verification and glyph boxes. Optional JSON font profile, brightness threshold and allowed characters.','print(dm.ocr((100, 100, 300, 40)))'),
+    Entry('ocr_find','Vision','ocr_find(text, region, *, profile=None, threshold=None, polarity="light", min_confidence=.65, case_sensitive=False, desktop_coordinates=False)','Find verified text in a small region; return centre or None. No input is sent. Optional logical desktop coordinates.','point = dm.ocr_find("Ready", (900, 900, 300, 80))'),
+    Entry('ocr_wait','Vision','ocr_wait(text, region, timeout=30, interval=.2, *, profile=None, threshold=None, polarity="light", min_confidence=.65, case_sensitive=False, desktop_coordinates=False, confirmations=2)','Wait for verified text at a stable point in consecutive frames. Stops on timeout or physical Stop; returns centre or None.','point = dm.ocr_wait("Ready", (900, 900, 300, 80), timeout=10)'),
+    Entry('ocr_number','Vision','ocr_number(region, *, profile=None, threshold=None, polarity="light", min_confidence=.65)','Read a fully verified signed integer or decimal. Returns int, float or None. No guessing missing or ambiguous digits.','value = dm.ocr_number((100, 100, 100, 30))'),
+    Entry('ocr_train','Vision','ocr_train(region, text, profile, *, threshold=None, polarity="light")','Teach the OCR engine the exact glyphs in the supplied labelled text crop. Save a local JSON profile after segmentation validation. No raw screen images stored.','dm.ocr_train((100, 100, 300, 40), "Ready", "hud-font.json")'),
     Entry('find_image','Vision','find_image(path, *, desktop_coordinates=False, region=None)','Search the selected monitor for an exact PNG. Returns image centre or None. Set desktop_coordinates=True for move_to. Optional region=(x,y,width,height).','point = dm.find_image("target.png", desktop_coordinates=True)'),
     Entry('wait_for_image','Vision','wait_for_image(path, timeout=30, interval=.2, *, desktop_coordinates=False, region=None)','Wait for an exact PNG. Returns image centre or None on timeout; optional desktop coordinate conversion. Optional screenshot region=(x,y,width,height).','point = dm.wait_for_image("target.png", timeout=10)'),
 )
@@ -140,6 +145,103 @@ API_FOLDER_LABELS = {
     'Events':'Timers & Events',
     'Vision':'Screen & Vision',
     'Modules':'Modules & Macros',
+}
+
+
+@dataclass(frozen=True)
+class FolderHelp:
+    description: str
+    bravo: str
+
+
+# Keyed by displayed folder name, not internal group IDs. The Basics is a
+# shortcut collection: its overview intentionally covers multiple groups.
+API_FOLDER_HELP = {
+    BASICS_FOLDER: FolderHelp(
+        "Start here if you are new to DeckMacro Studio. These shortcuts cover "
+        "the actions needed for a simple script: press or hold keys, type text, "
+        "click and move the mouse, wait between actions, and stop safely. The "
+        "same commands also live in their normal categories.",
+        "This is the starter kit. Tell the macro to boop a key, wiggle the mouse, "
+        "click a thingy, chill for a second, then stop. You can make a simple "
+        "macro without touching any of the fancy stuff."
+    ),
+    "Keyboard": FolderHelp(
+        "Send keyboard input from your script: tap or hold keys and combinations, "
+        "type supported text, or explicitly release keys. key_held checks keys "
+        "held by this script, not the physical keyboard. Use Physical Input "
+        "to read what you are actually pressing.",
+        "Make the computer press keyboard thingies for you. press is a quick "
+        "boop; hold keeps it down for a set time. key_down keeps it held until "
+        "you release it. This folder does the pressing, not the listening."
+    ),
+    "Mouse": FolderHelp(
+        "Control the pointer, buttons and wheel. Click, double-click, drag, "
+        "hold or release mouse buttons, scroll, and inspect pointer position. "
+        "move sends relative displacement; move_to targets logical desktop "
+        "coordinates when the pointer backend supports it.",
+        "This is the virtual mouse. Tell it to move a little bit with move, "
+        "go to an exact desktop spot with move_to, click the thingy, or drag it "
+        "somewhere else. It can scroll for you too."
+    ),
+    "Flow & Safety": FolderHelp(
+        "Control how a script progresses and ends. Use interruptible waits, "
+        "running checks, pauses, input timing defaults and safe stop or "
+        "release commands. Prefer dm.wait to time.sleep in automation loops "
+        "so pending events and timers can run and Stop remains responsive.",
+        "This folder tells the macro WHEN to do stuff. Wait a moment, keep "
+        "looping while it is running, pause for you, or let go of everything "
+        "and stop. F12 is still your stop button."
+    ),
+    "Hotkeys": FolderHelp(
+        "Register physical keyboard shortcuts that trigger your Python "
+        "callbacks. Enable, disable, list or remove bindings. Call listen, "
+        "wait or poll to dispatch queued callbacks; they run sequentially, "
+        "not in parallel. Reserved Studio shortcuts cannot be reassigned here.",
+        "Make a shortcut that does a thing when YOU press it. Bind Ctrl+G to "
+        "a function, then tell the macro to listen for it. It's like giving your "
+        "script extra buttons without making a whole new window."
+    ),
+    "Physical Input": FolderHelp(
+        "Read available physical keyboards, mice and controllers. Query held "
+        "keys or buttons, wait for input states, read controller axes, and "
+        "register input callbacks or additive mappings. Device access must be "
+        "available. These bindings observe the original input; they do not "
+        "block it or replace it.",
+        "Ask what you're actually pressing on your real keyboard, mouse or "
+        "controller. Make the macro react when you press or release a thingy. "
+        "A mapping can do an extra action, but your original button still works."
+    ),
+    "Timers & Events": FolderHelp(
+        "Schedule one-shot or repeating callbacks, check active timers, "
+        "cancel them, and process queued events. Timers and input callbacks "
+        "are dispatched at wait, listen and poll checkpoints on the script "
+        "thread. They do not run simultaneously or interrupt a busy function.",
+        "Tell a little timer to do something every few seconds, or once later. "
+        "You can switch it off when you're done. Think of it like a queue of "
+        "jobs waiting for the macro to give them a turn."
+    ),
+    "Screen & Vision": FolderHelp(
+        "Inspect an explicitly shared monitor: read pixels and colours, search "
+        "for PNG images, take screenshots and wait for visual conditions. The "
+        "experimental OCR commands read text and numbers or calibrate a font "
+        "profile. Capture pixels and logical desktop coordinates can differ; "
+        "always check uncertain results before sending input.",
+        "Give your macro eyes. It can check if a thingy is red, find a picture, "
+        "read some words or numbers, and wait until something appears. Then "
+        "your own script decides what to do. It doesn't click just because "
+        "it saw something."
+    ),
+    "Modules & Macros": FolderHelp(
+        "Reuse saved DeckMacro modules or JSON macro files from Studio. "
+        "Compose native action sequences and call registered plugin actions "
+        "without rewriting the whole routine. List saved modules and available "
+        "action IDs to discover what can be reused.",
+        "Imagine you already made a macro that opens a menu. Instead of writing "
+        "all those buttons again every time, just call that saved macro. "
+        "You can make little reusable thingies and combine them into bigger "
+        "scripts like Lego."
+    ),
 }
 
 def api_folders(query=''):

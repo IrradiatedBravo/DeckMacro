@@ -33,12 +33,16 @@ modifies system packages, permissions or your macro library.
   line and column. Double click a traceback's file/line entry in Output to
   open that source location.
 - Type `dm.` for completion suggestions, or press Ctrl+Space. Use Up/Down,
-  Tab/Enter, or double click a suggestion. The API inspector has collapsible named folders, a searchable index of all 61 public methods, signatures, descriptions, examples and Bravo's Dummy Dum Dum explanations. See [API folders](API_FOLDERS_GUIDE.md). The Modules tab lists saved DeckMacro modules and inserts calls.
+  Tab/Enter, or double click a suggestion. The API inspector has collapsible named folders, a searchable index of all 66 public methods, signatures, descriptions, examples and Bravo's Dummy Dum Dum explanations. See [API folders](API_FOLDERS_GUIDE.md). The Modules tab lists saved DeckMacro modules and inserts calls.
 
 Project folder selection controls the script subprocess working directory.
 Without a project, the script's parent folder is the working directory.
 Python imports and relative asset paths work accordingly; scripts may define
 functions, import other Python modules and access installed libraries.
+
+## Optical character recognition (experimental)
+
+The Vision API includes local, dependency-free OCR and font-profile calibration. See [OCR guide](OCR_GUIDE.md) for the five new methods, the read-only smoke test, and limitations.
 
 ## Run modes
 

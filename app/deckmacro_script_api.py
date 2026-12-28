@@ -380,6 +380,97 @@ class Automation:
             return logical_point(point,(frame.width,frame.height),self._session.vision.backend.monitor_bounds)
         return point
 
+
+    def _ocr_frame(self,frame,region,*,profile=None,threshold=None,polarity="light",
+                   alphabet=None,min_confidence=.65,deadline=None,adaptive=False):
+        if type(adaptive) is not bool:raise ValueError("adaptive must be boolean.")
+        if adaptive:
+            from plugins.vision.ocr_adaptive import read_adaptive as read
+        else:
+            from plugins.vision.ocr import read
+        region=self._region(frame,region) if region is not None else None
+        def check():
+            self._session.check()
+            if deadline is not None and time.monotonic()>=deadline:
+                raise TimeoutError('OCR time budget exhausted.')
+        if region is None:raise ValueError('Specify a small OCR region (x,y,width,height).')
+        check()
+        result=read(frame,region,profile=profile,threshold=threshold,polarity=polarity,
+                    alphabet=alphabet,min_confidence=min_confidence,check=check)
+        check()
+        return result
+
+    def ocr(self,region,*,profile=None,threshold=None,polarity="light",alphabet=None,
+            min_confidence=.65,detailed=False,adaptive=False):
+        """Read a small high-contrast Latin text region; None on uncertain text."""
+        if type(detailed) is not bool:raise ValueError('detailed must be boolean.')
+        frame=self._capture()
+        result=self._ocr_frame(frame,region,profile=profile,threshold=threshold,polarity=polarity,
+                               alphabet=alphabet,min_confidence=min_confidence,deadline=time.monotonic()+8,adaptive=adaptive)
+        return result.as_dict() if detailed else result.text if result.verified else None
+
+    def ocr_find(self,text,region,*,profile=None,threshold=None,polarity="light",
+                 min_confidence=.65,case_sensitive=False,desktop_coordinates=False):
+        """Return centre of recognised text, or None. Does not click."""
+        from plugins.vision.ocr import find
+        if type(desktop_coordinates) is not bool:raise ValueError('desktop_coordinates must be boolean.')
+        frame=self._capture()
+        result=self._ocr_frame(frame,region,profile=profile,threshold=threshold,polarity=polarity,
+                               min_confidence=min_confidence,deadline=time.monotonic()+8)
+        hit=find(result,text,case_sensitive=case_sensitive)
+        self._session.check()
+        return self._point(hit,frame,desktop_coordinates)
+
+    def ocr_wait(self,text,region,timeout=30,interval=.2,*,profile=None,threshold=None,
+                 polarity="light",min_confidence=.65,case_sensitive=False,
+                 desktop_coordinates=False,confirmations=2):
+        """Wait for matching text in consecutive frames; return centre or None."""
+        from plugins.vision.ocr import find
+        number(timeout,.1,300);number(interval,.1,30);integer(confirmations,1,10)
+        if type(desktop_coordinates) is not bool:raise ValueError('desktop_coordinates must be boolean.')
+        self._session.ensure_vision()
+        deadline=time.monotonic()+timeout
+        stable=0;previous=None
+        while self.running():
+            remaining=deadline-time.monotonic()
+            if remaining<=0:return None
+            try:
+                frame=self._capture(min(8,remaining))
+                result=self._ocr_frame(frame,region,profile=profile,threshold=threshold,polarity=polarity,
+                                       min_confidence=min_confidence,deadline=deadline)
+                hit=find(result,text,case_sensitive=case_sensitive)
+            except TimeoutError:return None
+            self._session.check()
+            if time.monotonic()>=deadline:return None
+            if hit is None:stable=0
+            elif previous is not None and max(abs(a-b) for a,b in zip(hit,previous))<=8:
+                stable+=1
+            else:stable=1
+            previous=hit
+            if stable>=confirmations:return self._point(hit,frame,desktop_coordinates)
+            self.wait(min(interval,max(0,deadline-time.monotonic())))
+        self._session.check()
+
+    def ocr_number(self,region,*,profile=None,threshold=None,polarity="light",min_confidence=.65):
+        """Read an unambiguous signed integer or decimal, or None."""
+        import re
+        value=self.ocr(region,profile=profile,threshold=threshold,polarity=polarity,
+                       alphabet="0123456789.+-",min_confidence=min_confidence)
+        if value is None or re.fullmatch(r"[+-]?[0-9]+(?:\.[0-9]+)?",value) is None:return None
+        return float(value) if "." in value else int(value)
+
+    def ocr_train(self,region,text,profile,*,threshold=None,polarity="light"):
+        """Learn labelled glyph examples into a local JSON font profile."""
+        from plugins.vision.ocr import train_profile
+        frame=self._capture()
+        if region is None:raise ValueError('Specify a small OCR training region.')
+        region=self._region(frame,region)
+        deadline=time.monotonic()+8
+        def check():
+            self._session.check()
+            if time.monotonic()>=deadline:raise TimeoutError('OCR training time budget exhausted.')
+        return train_profile(frame,region,text,profile,threshold=threshold,polarity=polarity,check=check)
+
     def screen_size(self):
         frame=self._capture()
         return frame.width,frame.height

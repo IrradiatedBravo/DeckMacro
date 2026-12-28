@@ -20,3 +20,17 @@ The earlier preview version labels were private development iterations. The publ
 - Added the passive physical emergency listener to the Studio frontend, including idle and Preview.
 - Added the focused Ctrl+Shift+F11 fallback and footer readiness indicator.
 - Emergency exit stops the owned script process first, then closes Studio, protecting unsaved edits.
+
+## 0.1.0-beta.3 — Experimental OCR and API category help
+
+- Added five Studio Vision methods: `ocr`, `ocr_find`, `ocr_wait`,
+  `ocr_number` and `ocr_train` (66 public Studio methods in total).
+- Added a bundled pure-Python neural classifier, reusable labelled font
+  profiles and opt-in adaptive micro-text segmentation. No new runtime
+  dependencies; the existing Vision stack is still required for live capture.
+- Added technical overviews and Bravo's beginner-friendly explanations
+  for all nine API folders. Searching an exact category name displays its overview.
+- Added passive OCR example, documentation and regression coverage.
+- Verified OCR and category selection on the development Steam Deck; limited
+  testing does not guarantee recognition of every font/background or compatibility
+  with other hardware. Existing exact-image detection and safety controls are unchanged.

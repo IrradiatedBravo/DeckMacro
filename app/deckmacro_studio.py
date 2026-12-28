@@ -20,7 +20,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk, font as tkfont
 import tokenize
 
-from deckmacro_studio_catalog import BY_NAME, NATIVE_HELP, api_folders, BASICS_FOLDER, completions, completion_prefix, clean_paste, next_indent
+from deckmacro_studio_catalog import BY_NAME, NATIVE_HELP, api_folders, BASICS_FOLDER, API_FOLDER_HELP, completions, completion_prefix, clean_paste, next_indent
 from deckmacro_studio_debug import Channel
 
 # Bravo's toolbar quotes. Add/remove lines here to make the ticker your own.
@@ -156,6 +156,11 @@ BRAVO_EXPLANATIONS = {
     "pixel": "Point at one tiny pixel on the monitor you shared and ask what colour the little guy is. You get three numbers back: red, green, blue (each 0 to 255). Absolute screen-capture pixel coordinates, not necessarily the same as mouse coordinates.",
     "pixel_matches": "Ask: is this little pixel the colour I want? You get True or False. The tolerance thingy lets the colour be a bit off: 0 means an exact match, bigger numbers mean it's allowed to be more wrong.",
     "wait_for_pixel": "Sit there checking a pixel until it becomes the colour you want. Timeout is how long you're willing to wait, interval is how often it checks, and tolerance is how picky it is. True means it found the colour; False means it got fed up waiting.",
+    "ocr": "Tell Studio where the text is and it tries to read the letters using its little neural network. It returns None if a character is uncertain. Add detailed=True to inspect the letters and confidence. No extra OCR packages!",
+    "ocr_find": "Find the words you asked for in a small rectangle on the monitor. If the letters are verified, it gives you their centre. It never clicks for you.",
+    "ocr_wait": "Sit there reading that rectangle until the same text shows up in two frames at a stable position. Change the confirmations or timeout if you need to. Stop still works.",
+    "ocr_number": "Read a number in a little rectangle. You get an integer or decimal, or None if the number is unclear. Don't treat None as zero!",
+    "ocr_train": "Show Studio the actual text, tell it exactly what it says, and give it a JSON file to save examples in. Then pass that profile into ocr to recognise that specific font. Crop the text tightly and do not guess the label.",
     "find_image": "Give it a PNG of the thingy you're looking for, and it searches the shared monitor for that exact picture. If it finds it, you get the centre coordinates; if not, you get None. Use desktop_coordinates=True if you want to send the mouse there with move_to. A resized or recoloured image won't necessarily match.",
     "wait_for_image": "Same as find_image, but it keeps looking for the PNG until you find the thingy or the timer runs out. Interval controls how often it checks; timeout stops it waiting forever. You get the centre coordinates or None. Use desktop_coordinates=True if those coordinates are for moving the mouse.",
 }
@@ -215,6 +220,14 @@ def api_detail_text(entry):
     if explanation:
         detail += '\n\n'+BRAVO_HEADING+'\n'+explanation
     return detail
+
+def api_folder_detail_text(folder):
+    overview = API_FOLDER_HELP.get(folder)
+    if overview is None:
+        return folder + '\n\nSelect a command to read its documentation.'
+    return (folder + '\n\n' + overview.description + '\n\n'
+            + BRAVO_HEADING + '\n' + overview.bravo)
+
 
 # Deep Aero: tinted ocean glass chrome, low-luminance editor and cool highlights.
 BG='#10212d'; PANEL='#192e3d'; EDIT='#111e2a'; LINE='#355568'
@@ -828,6 +841,7 @@ class Studio:
         self.api_detail.configure(yscrollcommand=detail_scroll.set);detail_scroll.pack(side='right',fill='y')
         self.api_detail.pack(fill='both',expand=True)
         self.api_detail.tag_configure('bravo_heading',foreground=GREEN,font=('DejaVu Sans',10,'bold'),spacing1=5,spacing3=5)
+        self.api_detail.tag_configure('api_category_heading',foreground='#a1d5e6',font=('DejaVu Sans',11,'bold'),spacing3=4)
         self.api_detail.configure(state='disabled')
         self.api_insert_button=ttk.Button(api,text='Insert example',command=self.insert_api,state='disabled')
         self.api_insert_button.pack(fill='x')
@@ -1050,7 +1064,11 @@ class Studio:
                 if first is None:first=iid
         # No function selected in the compact initial view. During search show
         # the selected match, or the first matching command.
-        if selected and tree.exists(selected) and (not searching or selected in self.api_nodes):
+        direct_folder=next((iid for iid,label in self.api_folder_labels.items()
+                            if label.casefold().rstrip('.')==query.strip().casefold().rstrip('.')),None) if searching else None
+        if direct_folder:
+            tree.selection_set(direct_folder);tree.focus(direct_folder);tree.see(direct_folder)
+        elif selected and tree.exists(selected) and (not searching or selected in self.api_nodes):
             tree.selection_set(selected);tree.focus(selected);tree.see(selected)
         elif searching and first:
             tree.selection_set(first);tree.focus(first);tree.see(first)
@@ -1059,6 +1077,8 @@ class Studio:
     def detail(self,text):
         self.api_detail.configure(state='normal');self.api_detail.delete('1.0','end')
         self.api_detail.insert('1.0',text)
+        if text.split('\n',1)[0] in API_FOLDER_HELP:
+            self.api_detail.tag_add('api_category_heading','1.0','1.end')
         heading_pos=self.api_detail.search(BRAVO_HEADING,'1.0','end')
         if heading_pos:
             self.api_detail.tag_add('bravo_heading',heading_pos,f'{heading_pos}+{len(BRAVO_HEADING)}c')
@@ -1071,8 +1091,12 @@ class Studio:
         entry=self.selected_api()
         self.api_insert_button.configure(state='normal' if entry else 'disabled')
         if entry:self.detail(api_detail_text(entry))
-        elif not self.api_folder_labels:self.detail('No matching API commands.')
-        else:self.detail('')
+        else:
+            selected=self.api_list.selection()
+            folder=self.api_folder_labels.get(selected[0]) if selected else None
+            if folder:self.detail(api_folder_detail_text(folder))
+            elif not self.api_folder_labels:self.detail('No matching API commands.')
+            else:self.detail('')
     def activate_api(self,event):
         tree=self.api_list
         # Mouse double-click inserts only on a command, not a folder; Tk's

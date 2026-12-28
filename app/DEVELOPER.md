@@ -102,3 +102,7 @@ running main(dm). The Studio and runner share the lock. Scripts use cooperative
 cancellation; the IDE can terminate only its own child if it fails to exit.
 The current script runtime is not a system service. Future daemon, compositor
 adapters and standalone library packaging should build on RuntimeSession.
+
+## Experimental OCR
+
+`plugins/vision/neural.py` implements a standard-library dense classifier; `ocr.py` implements segmentation, confidence checks, and font profiles; `ocr_model.py` contains trained weights. Studio exposes the five OCR methods through its existing Automation API, catalog and Preview runner. See [OCR guide](OCR_GUIDE.md).

@@ -152,6 +152,11 @@ class PreviewAutomation:
         def simulated(*args,**kwargs):
             if self._stop.is_set():raise DebugStopped('Preview stopped.')
             print('[preview] '+name+'('+', '.join([*(repr(a)[:200] for a in args),*(f'{k}={v!r}'[:200] for k,v in kwargs.items())])+')',flush=True)
+            if name=='ocr' and kwargs.get('detailed'):
+                return {'text':'','confidence':0.,'verified':False,'lines':[]}
+            if name=='ocr_train':
+                print('[preview] No OCR profile or screenshot was written.',flush=True)
+                return None
             if name=='pixel':return (0,0,0)
             if name in ('pixel_matches','wait_for_pixel'):return False
             if name in ('find_image','wait_for_image','find_pixel','wait_for_colour'):return None

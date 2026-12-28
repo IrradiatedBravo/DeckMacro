@@ -57,7 +57,7 @@ The base application and ordinary scripts do not require Vision dependencies. In
 
 Vision asks you to select one monitor at run time. The checker does not contact the portal or verify a live frame; test it from Studio's **Tools → Pick screen pixel**. Use a non-sensitive monitor. Never share confidential screenshots in issue reports.
 
-Optional desktop notifications use `notify-send` (often provided by libnotify). DejaVu Sans/Mono fonts are recommended for intended UI metrics. Spectacle is only used by an older diagnostic screenshot helper; normal Vision uses PipeWire, not Spectacle. Pillow, NumPy and OpenCV are **not needed** for the bundled Vision code.
+Optional desktop notifications use `notify-send` (often provided by libnotify). DejaVu Sans/Mono fonts are recommended for intended UI metrics. Spectacle is only used by an older diagnostic screenshot helper; normal Vision uses PipeWire, not Spectacle. Pillow, NumPy and OpenCV are **not needed** for the bundled Vision code, including OCR inference and local font calibration. The optional model-building tool is for developers only and uses NumPy and Pillow.
 
 ## Finding packages
 

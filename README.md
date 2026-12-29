@@ -112,6 +112,10 @@ The suite uses fake input devices where appropriate, subprocess Preview/debugger
 
 Please report reproducible bugs with your operating system, Python version, dependency report and relevant redacted error text. Avoid sharing personal input recordings or sensitive screenshots.
 
+> “We overcame Wayland, implemented computer vision, and developed intelligent route planning. Then we discovered our greatest enemy: the number six.”
+>
+> — DeckMacro Development, 2026
+
 ## Licence
 
 MIT — see [LICENSE](LICENSE). Separate third-party dependencies retain their own licences.
